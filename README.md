@@ -2,11 +2,11 @@
 
 AIが生成する問題を解きながら、プログラミングを学べるWebアプリです。わからない問題があったときは、その言語の問題を解いた実績のある人を見つけられます。
 
-> **開発状況:** 開発の初期段階です。現在はNext.jsの初期画面のみで、以下の機能はすべてこれから実装する予定です。
+> **開発状況:** 開発の初期段階です。Googleログインまで実装済みで、そのほかの機能はこれから実装する予定です。
 
-## 予定している機能
+## 機能
 
-- [ ] **Googleログイン:** Googleアカウントでログインできます。
+- [x] **Googleログイン:** Googleアカウントでログインできます。
 - [ ] **AIによる問題の生成:** AIがプログラミングの問題を生成します。レベルは1〜5の5段階です。
 - [ ] **コードの自動採点:** 提出したコードをテストで実行し、正解かどうかを判定します。
 - [ ] **AIの段階的なヒント:** 問題がわからないときに、AIが少しずつヒントを出します。
@@ -29,8 +29,10 @@ AIが生成する問題を解きながら、プログラミングを学べるWeb
 - [React](https://react.dev/) 19
 - [TypeScript](https://www.typescriptlang.org/) 5
 - [Tailwind CSS](https://tailwindcss.com/) 4
+- [Better Auth](https://better-auth.com/)(Googleログインとセッション管理)
+- [PostgreSQL](https://www.postgresql.org/)と[Drizzle ORM](https://orm.drizzle.team/)(データベース)
 
-認証、データベース、問題やヒントの生成に使うAI、コードの実行環境は未定です。
+問題やヒントの生成に使うAIと、コードの実行環境は未定です。
 
 ## 開発環境のセットアップ
 
@@ -40,10 +42,42 @@ Node.js 20.9以上が必要です。
 git clone https://github.com/shin31500929/generate-assignment.git
 cd generate-assignment
 npm install
+cp .env.example .env.local
+```
+
+続けて、以下の手順で`.env.local`に値を設定します。`.env.local`は秘密情報を含むため、Gitにコミットしないでください。
+
+### 1. データベースを用意する
+
+PostgreSQLのデータベースを1つ用意し、接続文字列を`DATABASE_URL`に設定します。手元にPostgreSQLがない場合は、[Neon](https://neon.com/)の無料プランでも用意できます。Neonでは、プロジェクトの「Connect」を押すと接続文字列が表示されます。
+
+### 2. 秘密の値を生成する
+
+次のコマンドで表示された値を、`BETTER_AUTH_SECRET`に設定します。
+
+```bash
+npx auth@latest secret
+```
+
+### 3. GoogleのOAuthクライアントを作成する
+
+1. [Google Auth Platform](https://console.cloud.google.com/auth/overview)を開き、プロジェクトを作成または選択します。
+2. 初回は「スタートガイド」を押し、アプリ名、ユーザーサポートメール、連絡先情報を入力します。「対象」では「外部」を選びます。
+3. 「対象」のページの「テストユーザー」で「ユーザーを追加」を押し、自分のGoogleアカウントを追加します。
+4. 「クライアント」のページで「クライアントを作成」を押し、種類に「ウェブ アプリケーション」を選びます。
+5. 「承認済みのリダイレクトURI」に`http://localhost:3000/api/auth/callback/google`を追加して作成します。
+6. 表示されたクライアントIDを`GOOGLE_CLIENT_ID`に、クライアントシークレットを`GOOGLE_CLIENT_SECRET`に設定します。シークレットは作成時にしか表示されません。
+
+公開環境では、`BETTER_AUTH_URL`を公開先のURLに変え、そのURLに`/api/auth/callback/google`を付けたものもリダイレクトURIに追加します。
+
+### 4. テーブルを作成して起動する
+
+```bash
+npm run db:migrate
 npm run dev
 ```
 
-ブラウザで <http://localhost:3000> を開くと、画面を確認できます。
+ブラウザで <http://localhost:3000> を開き、「Googleでログイン」を押すと動作を確認できます。
 
 ## コマンド
 
@@ -53,3 +87,5 @@ npm run dev
 | `npm run build` | 本番用にビルドする |
 | `npm run start` | ビルドしたアプリを起動する |
 | `npm run lint` | ESLintでコードを検査する |
+| `npm run db:generate` | `lib/db/schema.ts`の変更からマイグレーションを作成する |
+| `npm run db:migrate` | マイグレーションをデータベースに適用する |
