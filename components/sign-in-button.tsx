@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { ErrorMessage } from "@/components/error-message";
 import { authClient } from "@/lib/auth-client";
 
 export function SignInButton() {
@@ -23,19 +24,19 @@ export function SignInButton() {
   }
 
   return (
-    <div className="flex flex-col items-center gap-3">
+    <div className="flex flex-col gap-4">
       <button
         type="button"
         onClick={signIn}
         disabled={pending}
-        className="h-12 rounded-full bg-foreground px-6 font-medium text-background transition-opacity hover:opacity-85 disabled:opacity-50"
+        className="h-12 rounded-lg bg-accent px-6 font-semibold text-accent-foreground transition-[filter] hover:brightness-95 disabled:opacity-60 sm:self-start"
       >
         {pending ? "Googleに移動しています…" : "Googleでログイン"}
       </button>
       {failed && (
-        <p role="alert" className="text-sm text-red-600 dark:text-red-400">
+        <ErrorMessage>
           ログインを開始できませんでした。時間をおいてもう一度お試しください。
-        </p>
+        </ErrorMessage>
       )}
     </div>
   );
