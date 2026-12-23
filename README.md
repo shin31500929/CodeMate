@@ -2,12 +2,12 @@
 
 AIが生成する問題を解きながら、プログラミングを学べるWebアプリです。わからない問題があったときは、その言語の問題を解いた実績のある人を見つけられます。
 
-> **開発状況:** 開発の初期段階です。Googleログインまで実装済みで、そのほかの機能はこれから実装する予定です。
+> **開発状況:** 開発の初期段階です。GoogleログインとAIによる問題の生成まで実装済みで、そのほかの機能はこれから実装する予定です。
 
 ## 機能
 
 - [x] **Googleログイン:** Googleアカウントでログインできます。
-- [ ] **AIによる問題の生成:** AIがプログラミングの問題を生成します。レベルは1〜5の5段階です。
+- [x] **AIによる問題の生成:** 言語とレベルを選ぶと、AIがプログラミングの問題を生成します。言語はPython、JavaScript、TypeScript、Java、C++、レベルは1〜5の5段階です。
 - [ ] **コードの自動採点:** 提出したコードをテストで実行し、正解かどうかを判定します。
 - [ ] **AIの段階的なヒント:** 問題がわからないときに、AIが少しずつヒントを出します。
 - [ ] **レベル付きラベルの獲得:** AIが生成した問題を解くと、「Python Lv.3」のように、その言語とレベルのラベルを獲得できます。
@@ -31,8 +31,9 @@ AIが生成する問題を解きながら、プログラミングを学べるWeb
 - [Tailwind CSS](https://tailwindcss.com/) 4
 - [Better Auth](https://better-auth.com/)(Googleログインとセッション管理)
 - [PostgreSQL](https://www.postgresql.org/)と[Drizzle ORM](https://orm.drizzle.team/)(データベース)
+- [Claude API](https://platform.claude.com/docs/)(問題の生成)
 
-問題やヒントの生成に使うAIと、コードの実行環境は未定です。
+コードの実行環境は未定です。
 
 ## 開発環境のセットアップ
 
@@ -70,7 +71,14 @@ npx auth@latest secret
 
 公開環境では、`BETTER_AUTH_URL`を公開先のURLに変え、そのURLに`/api/auth/callback/google`を付けたものもリダイレクトURIに追加します。
 
-### 4. テーブルを作成して起動する
+### 4. Claude APIのキーを設定する
+
+1. [Claude Console](https://platform.claude.com/)にログインし、支払い方法を設定します。
+2. 「API keys」のページでキーを作成し、`ANTHROPIC_API_KEY`に設定します。
+
+APIは、使った分だけ料金がかかります。使いすぎを防ぐため、1人が24時間に生成できる問題は20問までにしています。上限は`app/problems/actions.ts`の`DAILY_LIMIT`で変えられます。キーを設定しなくても、問題の生成以外は動作します。
+
+### 5. テーブルを作成して起動する
 
 ```bash
 npm run db:migrate
