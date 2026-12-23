@@ -4,7 +4,6 @@ import { headers } from "next/headers";
 import { z } from "zod";
 import { auth } from "@/lib/auth";
 import { gradeSubmission, type TestResult, verifyTests } from "@/lib/grading/grade";
-import { isGradable } from "@/lib/grading/languages";
 import {
   countSubmissionsSince,
   createSubmission,
@@ -28,6 +27,8 @@ const inputSchema = z.object({
 const ERROR_MESSAGES: Record<SandboxError["reason"], string> = {
   not_configured:
     "コードの実行環境の設定が済んでいないため、採点できません。VERCEL_TOKEN、VERCEL_TEAM_ID、VERCEL_PROJECT_IDを確認してください。",
+  not_prepared:
+    "この言語の実行環境の準備が済んでいないため、採点できません。npm run sandbox:setupを実行し、VERCEL_SANDBOX_SNAPSHOT_IDを確認してください。",
   busy: "コードの実行環境が混み合っているか、今月の利用枠を使い切っています。時間をおいてもう一度お試しください。",
   failed: "採点できませんでした。もう一度お試しください。",
 };
@@ -63,10 +64,7 @@ export async function submitCodeAction(
   const userId = session.user.id;
   const problem = await getProblemForGrading(problemId, userId);
   if (!problem) return { error: "問題が見つかりません。" };
-  const { language, referenceSolution } = problem;
-  if (!isGradable(language)) {
-    return { error: "この言語の自動採点には、まだ対応していません。" };
-  }
+  const { language, givenCode, referenceSolution } = problem;
 
   const submittedToday = await countSubmissionsSince(
     userId,
@@ -85,7 +83,12 @@ export async function submitCodeAction(
       hiddenTests: problem.hiddenTests,
     };
     if (!problem.verifiedAt) {
-      const verified = await verifyTests({ language, referenceSolution, ...tests });
+      const verified = await verifyTests({
+        language,
+        givenCode,
+        referenceSolution,
+        ...tests,
+      });
       if (!verified) {
         await markSubmissionError(submissionId);
         return {
@@ -97,7 +100,12 @@ export async function submitCodeAction(
       tests = verified;
     }
 
-    const results = await gradeSubmission({ language, code, ...tests });
+    const results = await gradeSubmission({
+      language,
+      code,
+      givenCode,
+      ...tests,
+    });
     const outcome = await saveResults({ submissionId, userId, problem, results });
     return { results, ...outcome };
   } catch (error) {

@@ -1,5 +1,5 @@
 import type { TestCase } from "@/lib/problems/generate";
-import type { GradableLanguage } from "./languages";
+import type { Language } from "@/lib/problems/options";
 import { runProgram } from "./sandbox";
 
 const DISPLAY_LIMIT = 4_000;
@@ -9,6 +9,7 @@ const MIN_HIDDEN_TESTS = 3;
 export type TestStatus =
   | "passed"
   | "wrong_answer"
+  | "compile_error"
   | "runtime_error"
   | "timeout"
   | "output_limit"
@@ -24,16 +25,20 @@ export type TestResult = {
 
 type Tests = { sampleTests: TestCase[]; hiddenTests: TestCase[] };
 
+type GradingInput = Tests & { language: Language; givenCode: string };
+
 export async function gradeSubmission({
   language,
   code,
+  givenCode,
   sampleTests,
   hiddenTests,
-}: Tests & { language: GradableLanguage; code: string }): Promise<TestResult[]> {
+}: GradingInput & { code: string }): Promise<TestResult[]> {
   const tests = [...sampleTests, ...hiddenTests];
   const runs = await runProgram({
     language,
     code,
+    givenCode,
     inputs: tests.map((test) => test.input),
   });
 
@@ -64,15 +69,14 @@ export async function gradeSubmission({
 export async function verifyTests({
   language,
   referenceSolution,
+  givenCode,
   sampleTests,
   hiddenTests,
-}: Tests & {
-  language: GradableLanguage;
-  referenceSolution: string;
-}): Promise<Tests | null> {
+}: GradingInput & { referenceSolution: string }): Promise<Tests | null> {
   const results = await gradeSubmission({
     language,
     code: referenceSolution,
+    givenCode,
     sampleTests,
     hiddenTests,
   });

@@ -8,6 +8,8 @@ import { GradingResult } from "@/components/grading-result";
 import type { TestResult } from "@/lib/grading/grade";
 import type { Language, Level } from "@/lib/problems/options";
 
+const WIDE_INDENT: Language[] = ["python", "java", "csharp", "php", "rust", "kotlin"];
+
 type Props = {
   problemId: string;
   language: Language;
@@ -49,7 +51,7 @@ export function SubmitCodeForm({
         <CodeEditor
           name="code"
           defaultValue={initialCode}
-          indent={language === "python" ? "    " : "  "}
+          indent={WIDE_INDENT.includes(language) ? "    " : "  "}
           disabled={pending}
           aria-labelledby="code-heading"
           aria-describedby="code-help"

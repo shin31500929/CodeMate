@@ -7,47 +7,13 @@ import { LevelMeter } from "@/components/level-meter";
 import { SiteHeader } from "@/components/site-header";
 import { SubmitCodeForm } from "@/components/submit-code-form";
 import { auth } from "@/lib/auth";
-import { isGradable } from "@/lib/grading/languages";
 import { getLatestSubmission } from "@/lib/grading/queries";
-import { type GradingType, LANGUAGES, LEVELS } from "@/lib/problems/options";
+import { GRADING_LABELS } from "@/lib/problems/labels";
+import { LANGUAGES, LEVELS } from "@/lib/problems/options";
 import { getProblem } from "@/lib/problems/queries";
 
 // 採点には時間がかかるため、サーバーの処理時間の上限を延ばす
 export const maxDuration = 300;
-
-const LABELS: Record<
-  GradingType,
-  { input: string; output: string; example: string; testInput: string; testOutput: string }
-> = {
-  program: {
-    input: "入力",
-    output: "出力",
-    example: "入出力例",
-    testInput: "入力",
-    testOutput: "出力",
-  },
-  sql: {
-    input: "テーブル",
-    output: "出力",
-    example: "実行例",
-    testInput: "データ",
-    testOutput: "結果",
-  },
-  shell: {
-    input: "用意されるファイル",
-    output: "出力",
-    example: "実行例",
-    testInput: "ファイルの準備",
-    testOutput: "出力",
-  },
-  web: {
-    input: "前提",
-    output: "満たす条件",
-    example: "確認の例",
-    testInput: "確認する式(JavaScript)",
-    testOutput: "期待する値",
-  },
-};
 
 export default async function ProblemPage({
   params,
@@ -62,7 +28,7 @@ export default async function ProblemPage({
   if (!problem) notFound();
 
   const { name, grading } = LANGUAGES[problem.language];
-  const labels = LABELS[grading];
+  const labels = GRADING_LABELS[grading];
   const latest = await getLatestSubmission(id, session.user.id);
 
   return (
@@ -110,25 +76,13 @@ export default async function ProblemPage({
           </section>
         ))}
 
-        {isGradable(problem.language) ? (
-          <SubmitCodeForm
-            problemId={id}
-            language={problem.language}
-            level={problem.level}
-            initialCode={latest?.code ?? problem.starterCode}
-            initialResults={latest?.results ?? null}
-          />
-        ) : (
-          <section className="flex flex-col gap-3">
-            <h2 className="text-lg font-semibold">解答</h2>
-            <p className="text-sm leading-6 text-muted">
-              {name}の自動採点は準備中です。
-            </p>
-            {problem.starterCode && (
-              <CodeBlock label="書き始めのコード" code={problem.starterCode} />
-            )}
-          </section>
-        )}
+        <SubmitCodeForm
+          problemId={id}
+          language={problem.language}
+          level={problem.level}
+          initialCode={latest?.code ?? problem.starterCode}
+          initialResults={latest?.results ?? null}
+        />
       </main>
     </>
   );

@@ -1,13 +1,15 @@
 import { CodeBlock } from "@/components/code-block";
 import { LabelBadge } from "@/components/label-badge";
 import type { TestResult, TestStatus } from "@/lib/grading/grade";
-import type { Language, Level } from "@/lib/problems/options";
+import { GRADING_LABELS } from "@/lib/problems/labels";
+import { type Language, LANGUAGES, type Level } from "@/lib/problems/options";
 
 const STATUS_NAMES: Record<TestStatus, string> = {
   passed: "正解",
   wrong_answer: "不正解",
+  compile_error: "コンパイルエラー",
   runtime_error: "実行時エラー",
-  timeout: "時間切れ(5秒)",
+  timeout: "時間切れ",
   output_limit: "出力が多すぎます",
   skipped: "未実行",
 };
@@ -27,6 +29,7 @@ export function GradingResult({
   language,
   level,
 }: Props) {
+  const labels = GRADING_LABELS[LANGUAGES[language].grading];
   const passedCount = results.filter(({ status }) => status === "passed").length;
   const passed = passedCount === results.length;
   const samples = results.filter(({ hidden }) => !hidden);
@@ -34,7 +37,7 @@ export function GradingResult({
     ...result,
     name: result.hidden
       ? `採点用のテスト ${index - samples.length + 1}`
-      : `入出力例 ${index + 1}`,
+      : `${labels.example} ${index + 1}`,
   }));
 
   return (
@@ -79,8 +82,11 @@ export function GradingResult({
                 {STATUS_NAMES[status]}
               </span>
             </p>
-            {status !== "passed" && stdout !== undefined && (
-              <CodeBlock label="あなたの出力" code={stdout || "(なし)"} />
+            {status === "wrong_answer" && stdout === "" && (
+              <CodeBlock label={labels.actualOutput} code="(なし)" />
+            )}
+            {status !== "passed" && stdout && (
+              <CodeBlock label={labels.actualOutput} code={stdout} />
             )}
             {status !== "passed" && stderr && (
               <CodeBlock label="エラーの内容" code={stderr} />
