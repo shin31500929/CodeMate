@@ -2,11 +2,13 @@ import { headers } from "next/headers";
 import Link from "next/link";
 import { ErrorMessage } from "@/components/error-message";
 import { GenerateProblemForm } from "@/components/generate-problem-form";
-import { LevelMeter } from "@/components/level-meter";
+import { LabelBadge } from "@/components/label-badge";
+import { ProblemList } from "@/components/problem-list";
 import { SignInButton } from "@/components/sign-in-button";
 import { SiteHeader } from "@/components/site-header";
 import { auth } from "@/lib/auth";
-import { LANGUAGE_IDS, LANGUAGES } from "@/lib/problems/options";
+import { listLabels } from "@/lib/grading/queries";
+import { LANGUAGE_IDS } from "@/lib/problems/options";
 import { listProblems } from "@/lib/problems/queries";
 
 // 問題の生成には時間がかかるため、サーバーの処理時間の上限を延ばす
@@ -39,7 +41,10 @@ export default async function Home({ searchParams }: PageProps<"/">) {
     );
   }
 
-  const problems = await listProblems(session.user.id);
+  const [problems, labels] = await Promise.all([
+    listProblems(session.user.id),
+    listLabels(session.user.id),
+  ]);
 
   return (
     <>
@@ -50,33 +55,41 @@ export default async function Home({ searchParams }: PageProps<"/">) {
           <GenerateProblemForm />
         </section>
 
-        <section>
-          <h2 className="mb-4 text-lg font-semibold lg:mt-1">最近作った問題</h2>
-          {problems.length > 0 ? (
-            <ul className="divide-y divide-line border-y border-line">
-              {problems.map((problem) => (
-                <li key={problem.id}>
-                  <Link
-                    href={`/problems/${problem.id}`}
-                    className="group flex flex-col gap-1.5 py-3"
-                  >
-                    <span className="leading-6 font-medium underline-offset-4 wrap-anywhere group-hover:underline">
-                      {problem.title}
-                    </span>
-                    <span className="flex items-center gap-2 text-sm text-muted">
-                      {LANGUAGES[problem.language].name} Lv.{problem.level}
-                      <LevelMeter level={problem.level} />
-                    </span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="text-sm leading-6 text-muted">
-              まだ問題がありません。作った問題はここに並びます。
-            </p>
-          )}
-        </section>
+        <div className="flex flex-col gap-10">
+          <section>
+            <h2 className="mb-4 text-lg font-semibold lg:mt-1">獲得したラベル</h2>
+            {labels.length > 0 ? (
+              <ul className="flex flex-wrap gap-2">
+                {labels.map(({ language, level }) => (
+                  <li key={`${language}-${level}`}>
+                    <LabelBadge language={language} level={level} />
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="text-sm leading-6 text-muted">
+                問題に正解すると、その言語とレベルのラベルがここに並びます。
+              </p>
+            )}
+          </section>
+
+          <section>
+            <h2 className="mb-4 text-lg font-semibold">最近作った問題</h2>
+            {problems.length > 0 ? (
+              <ProblemList problems={problems} />
+            ) : (
+              <p className="text-sm leading-6 text-muted">
+                まだ問題がありません。作った問題はここに並びます。
+              </p>
+            )}
+            <Link
+              href="/problems"
+              className="mt-4 inline-block text-sm underline underline-offset-4 hover:text-muted"
+            >
+              みんなの問題を見る
+            </Link>
+          </section>
+        </div>
       </main>
     </>
   );

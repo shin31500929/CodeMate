@@ -4,8 +4,15 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { auth } from "@/lib/auth";
-import { generateProblem, ProblemGenerationError } from "@/lib/problems/generate";
-import { LANGUAGE_IDS, LEVEL_IDS } from "@/lib/problems/options";
+import { verifyTests } from "@/lib/grading/grade";
+import { isGradable } from "@/lib/grading/languages";
+import { SandboxError } from "@/lib/grading/sandbox";
+import {
+  type GeneratedProblem,
+  generateProblem,
+  ProblemGenerationError,
+} from "@/lib/problems/generate";
+import { type Language, LANGUAGE_IDS, LEVEL_IDS } from "@/lib/problems/options";
 import {
   countProblemsSince,
   createProblem,
@@ -67,7 +74,14 @@ export async function generateProblemAction(
       level,
       recentTitles: await listRecentTitles(userId, language, level),
     });
-    id = await createProblem({ ...generated, userId, language, level });
+    const verified = await verifyGenerated(language, generated);
+    id = await createProblem({
+      ...generated,
+      ...verified,
+      userId,
+      language,
+      level,
+    });
   } catch (error) {
     console.error(error);
     const reason =
@@ -76,4 +90,25 @@ export async function generateProblemAction(
   }
 
   redirect(`/problems/${id}`);
+}
+
+/**
+ * 模範解答を実行して、テストが正しいことを確かめる。
+ * 今は確かめられないときも問題は使えるようにし、最初に採点するときに確かめる
+ */
+async function verifyGenerated(language: Language, generated: GeneratedProblem) {
+  if (!isGradable(language)) return { verifiedAt: null };
+  try {
+    const verified = await verifyTests({ language, ...generated });
+    if (!verified) {
+      throw new ProblemGenerationError("failed", {
+        cause: new Error("Reference solution does not match the tests"),
+      });
+    }
+    return { ...verified, verifiedAt: new Date() };
+  } catch (error) {
+    if (!(error instanceof SandboxError)) throw error;
+    console.error(error);
+    return { verifiedAt: null };
+  }
 }

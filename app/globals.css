@@ -11,6 +11,7 @@
   /* 蛍光ペンの黄色。主なボタンと選択中のものだけに使う */
   --accent: #ffd43b;
   --accent-foreground: #16191d;
+  --success: #1a7340;
   --danger: #b42318;
   --danger-surface: #fdf0ee;
 }
@@ -24,6 +25,7 @@
   --color-control: var(--control);
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
+  --color-success: var(--success);
   --color-danger: var(--danger);
   --color-danger-surface: var(--danger-surface);
   --font-sans:
@@ -42,6 +44,7 @@
     --muted: #a0a8b2;
     --line: #2c3138;
     --control: #6b7480;
+    --success: #7fd6a0;
     --danger: #ff9b8f;
     --danger-surface: #2c1a19;
   }
