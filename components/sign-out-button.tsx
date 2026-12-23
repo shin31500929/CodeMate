@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { ErrorMessage } from "@/components/error-message";
 import { authClient } from "@/lib/auth-client";
 
 export function SignOutButton() {
@@ -22,19 +23,21 @@ export function SignOutButton() {
   }
 
   return (
-    <div className="flex flex-col items-center gap-3">
+    <div className="relative -mr-3 shrink-0">
       <button
         type="button"
         onClick={signOut}
         disabled={pending}
-        className="h-12 rounded-full border border-black/15 px-6 font-medium transition-colors hover:bg-black/5 disabled:opacity-50 dark:border-white/20 dark:hover:bg-white/10"
+        className="h-10 rounded-lg px-3 text-sm text-muted transition-colors hover:bg-background hover:text-foreground disabled:opacity-50"
       >
         ログアウト
       </button>
       {failed && (
-        <p role="alert" className="text-sm text-red-600 dark:text-red-400">
-          ログアウトできませんでした。もう一度お試しください。
-        </p>
+        <div className="absolute top-full right-3 z-10 mt-2 w-64">
+          <ErrorMessage>
+            ログアウトできませんでした。もう一度お試しください。
+          </ErrorMessage>
+        </div>
       )}
     </div>
   );

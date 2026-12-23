@@ -1,26 +1,64 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --background: #f5f6f7;
+  --surface: #ffffff;
+  --foreground: #16191d;
+  --muted: #5a626c;
+  --line: #d9dde2;
+  /* 入力欄など、操作できるものの枠線 */
+  --control: #868e98;
+  /* 蛍光ペンの黄色。主なボタンと選択中のものだけに使う */
+  --accent: #ffd43b;
+  --accent-foreground: #16191d;
+  --danger: #b42318;
+  --danger-surface: #fdf0ee;
 }
 
 @theme inline {
   --color-background: var(--background);
+  --color-surface: var(--surface);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-control: var(--control);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-danger: var(--danger);
+  --color-danger-surface: var(--danger-surface);
+  --font-sans:
+    var(--font-geist-sans), "Hiragino Sans", "Noto Sans JP", "Yu Gothic UI",
+    sans-serif;
+  --font-mono:
+    var(--font-geist-mono), "Hiragino Sans", "Noto Sans JP", monospace;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+    color-scheme: dark;
+    --background: #101215;
+    --surface: #191c20;
+    --foreground: #eceef0;
+    --muted: #a0a8b2;
+    --line: #2c3138;
+    --control: #6b7480;
+    --danger: #ff9b8f;
+    --danger-surface: #2c1a19;
+  }
+}
+
+@layer base {
+  button:not(:disabled) {
+    cursor: pointer;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--foreground);
+    outline-offset: 2px;
   }
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
 }

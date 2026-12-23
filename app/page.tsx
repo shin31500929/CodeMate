@@ -1,11 +1,12 @@
 import { headers } from "next/headers";
-import Image from "next/image";
 import Link from "next/link";
+import { ErrorMessage } from "@/components/error-message";
 import { GenerateProblemForm } from "@/components/generate-problem-form";
+import { LevelMeter } from "@/components/level-meter";
 import { SignInButton } from "@/components/sign-in-button";
-import { SignOutButton } from "@/components/sign-out-button";
+import { SiteHeader } from "@/components/site-header";
 import { auth } from "@/lib/auth";
-import { LANGUAGES } from "@/lib/problems/options";
+import { LANGUAGE_IDS, LANGUAGES } from "@/lib/problems/options";
 import { listProblems } from "@/lib/problems/queries";
 
 // 問題の生成には時間がかかるため、サーバーの処理時間の上限を延ばす
@@ -14,79 +15,69 @@ export const maxDuration = 300;
 export default async function Home({ searchParams }: PageProps<"/">) {
   const session = await auth.api.getSession({ headers: await headers() });
   const { error } = await searchParams;
-  const problems = session ? await listProblems(session.user.id) : [];
+
+  if (!session) {
+    return (
+      <main className="mx-auto flex min-h-dvh max-w-xl flex-col justify-center gap-8 px-4 py-12 sm:px-6">
+        <div className="flex flex-col gap-4">
+          <h1 className="text-4xl font-semibold tracking-tight sm:text-5xl">
+            Generate Assignment
+          </h1>
+          <p className="leading-7 text-muted">
+            AIが生成する問題を解きながら、プログラミングを学べます。
+            <br />
+            {LANGUAGE_IDS.length}種類の言語と5段階のレベルから選べます。
+          </p>
+        </div>
+        {error && (
+          <ErrorMessage>
+            ログインできませんでした。もう一度お試しください。
+          </ErrorMessage>
+        )}
+        <SignInButton />
+      </main>
+    );
+  }
+
+  const problems = await listProblems(session.user.id);
 
   return (
-    <main className="flex min-h-screen flex-col items-center justify-center gap-8 px-6 py-12 text-center">
-      <div className="flex flex-col gap-3">
-        <h1 className="text-3xl font-semibold tracking-tight">
-          Generate Assignment
-        </h1>
-        <p className="text-zinc-600 dark:text-zinc-400">
-          AIが生成する問題を解きながら、プログラミングを学べます。
-        </p>
-      </div>
+    <>
+      <SiteHeader user={session.user} />
+      <main className="mx-auto grid max-w-5xl gap-12 px-4 py-8 sm:px-6 sm:py-12 lg:grid-cols-[minmax(0,1fr)_18rem]">
+        <section>
+          <h1 className="mb-8 text-2xl font-semibold">問題を作る</h1>
+          <GenerateProblemForm />
+        </section>
 
-      {session ? (
-        <>
-          <div className="flex items-center gap-4 text-left">
-            {session.user.image && (
-              <Image
-                src={session.user.image}
-                alt=""
-                width={48}
-                height={48}
-                className="rounded-full"
-              />
-            )}
-            <div>
-              <p className="font-medium">{session.user.name}</p>
-              <p className="text-sm text-zinc-600 dark:text-zinc-400">
-                {session.user.email}
-              </p>
-            </div>
-          </div>
-
-          <section className="flex w-full max-w-xl flex-col gap-4 text-left">
-            <h2 className="text-xl font-semibold">問題を作る</h2>
-            <GenerateProblemForm />
-          </section>
-
-          {problems.length > 0 && (
-            <section className="flex w-full max-w-xl flex-col gap-4 text-left">
-              <h2 className="text-xl font-semibold">最近作った問題</h2>
-              <ul className="divide-y divide-black/10 dark:divide-white/15">
-                {problems.map((problem) => (
-                  <li key={problem.id}>
-                    <Link
-                      href={`/problems/${problem.id}`}
-                      className="flex items-baseline justify-between gap-4 py-3 underline-offset-4 hover:underline"
-                    >
-                      <span className="min-w-0 break-words">
-                        {problem.title}
-                      </span>
-                      <span className="shrink-0 text-sm text-zinc-600 dark:text-zinc-400">
-                        {LANGUAGES[problem.language].name} Lv.{problem.level}
-                      </span>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          )}
-
-          <SignOutButton />
-        </>
-      ) : (
-        <>
-          {error && (
-            <p role="alert" className="text-sm text-red-600 dark:text-red-400">
-              ログインできませんでした。もう一度お試しください。
+        <section>
+          <h2 className="mb-4 text-lg font-semibold lg:mt-1">最近作った問題</h2>
+          {problems.length > 0 ? (
+            <ul className="divide-y divide-line border-y border-line">
+              {problems.map((problem) => (
+                <li key={problem.id}>
+                  <Link
+                    href={`/problems/${problem.id}`}
+                    className="group flex flex-col gap-1.5 py-3"
+                  >
+                    <span className="leading-6 font-medium underline-offset-4 wrap-anywhere group-hover:underline">
+                      {problem.title}
+                    </span>
+                    <span className="flex items-center gap-2 text-sm text-muted">
+                      {LANGUAGES[problem.language].name} Lv.{problem.level}
+                      <LevelMeter level={problem.level} />
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="text-sm leading-6 text-muted">
+              まだ問題がありません。作った問題はここに並びます。
             </p>
           )}
-          <SignInButton />
-        </>
-      )}
-    </main>
+        </section>
+      </main>
+    </>
   );
 }

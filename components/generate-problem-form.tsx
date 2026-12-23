@@ -2,6 +2,8 @@
 
 import { startTransition, useActionState, type FormEvent } from "react";
 import { generateProblemAction } from "@/app/problems/actions";
+import { ErrorMessage } from "@/components/error-message";
+import { LevelMeter } from "@/components/level-meter";
 import {
   LANGUAGE_IDS,
   LANGUAGES,
@@ -9,8 +11,8 @@ import {
   LEVELS,
 } from "@/lib/problems/options";
 
-const selectClassName =
-  "h-12 w-full rounded-lg border border-black/15 bg-background px-3 disabled:opacity-50 dark:border-white/20";
+const optionClassName =
+  "flex min-h-11 cursor-pointer items-center rounded-lg border border-control bg-surface text-sm transition-colors hover:border-foreground has-checked:border-accent has-checked:bg-accent has-checked:font-semibold has-checked:text-accent-foreground has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-foreground has-disabled:cursor-not-allowed has-disabled:opacity-60";
 
 export function GenerateProblemForm() {
   const [state, formAction, pending] = useActionState(
@@ -26,52 +28,62 @@ export function GenerateProblemForm() {
   }
 
   return (
-    <form onSubmit={submit} className="flex flex-col gap-4">
-      <div className="grid gap-4 sm:grid-cols-2">
-        <label className="flex flex-col gap-2 text-sm font-medium">
-          言語
-          <select
-            name="language"
-            disabled={pending}
-            className={selectClassName}
-          >
-            {LANGUAGE_IDS.map((id) => (
-              <option key={id} value={id}>
-                {LANGUAGES[id].name}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="flex flex-col gap-2 text-sm font-medium">
-          レベル
-          <select
-            name="level"
-            disabled={pending}
-            className={selectClassName}
-          >
-            {LEVEL_IDS.map((id) => (
-              <option key={id} value={id}>
+    <form onSubmit={submit} className="flex flex-col gap-8">
+      <fieldset disabled={pending}>
+        <legend className="mb-3 text-sm font-semibold">言語</legend>
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+          {LANGUAGE_IDS.map((id, index) => (
+            <label key={id} className={`${optionClassName} px-3`}>
+              <input
+                type="radio"
+                name="language"
+                value={id}
+                defaultChecked={index === 0}
+                className="sr-only"
+              />
+              {LANGUAGES[id].name}
+            </label>
+          ))}
+        </div>
+      </fieldset>
+
+      <fieldset disabled={pending}>
+        <legend className="mb-3 text-sm font-semibold">レベル</legend>
+        <div className="grid gap-2 sm:grid-cols-5">
+          {LEVEL_IDS.map((id, index) => (
+            <label
+              key={id}
+              className={`${optionClassName} justify-between gap-2 px-3 sm:flex-col sm:items-start sm:py-3`}
+            >
+              <input
+                type="radio"
+                name="level"
+                value={id}
+                defaultChecked={index === 0}
+                className="sr-only"
+              />
+              <span>
                 Lv.{id} {LEVELS[id]}
-              </option>
-            ))}
-          </select>
-        </label>
-      </div>
-      <button
-        type="submit"
-        disabled={pending}
-        className="h-12 rounded-full bg-foreground px-6 font-medium text-background transition-opacity hover:opacity-85 disabled:opacity-50"
-      >
-        {pending ? "問題を生成しています…" : "問題を生成する"}
-      </button>
-      <p role="status" className="text-sm text-zinc-600 dark:text-zinc-400">
-        {pending && "1分以上かかることがあります。このままお待ちください。"}
-      </p>
-      {state && !pending && (
-        <p role="alert" className="text-sm text-red-600 dark:text-red-400">
-          {state.error}
+              </span>
+              <LevelMeter level={id} />
+            </label>
+          ))}
+        </div>
+      </fieldset>
+
+      <div className="flex flex-col gap-4">
+        <button
+          type="submit"
+          disabled={pending}
+          className="h-12 rounded-lg bg-foreground px-6 font-semibold text-background transition-opacity hover:opacity-85 disabled:opacity-60"
+        >
+          {pending ? "問題を生成しています…" : "問題を生成する"}
+        </button>
+        <p role="status" className="text-sm text-muted empty:hidden">
+          {pending && "1分以上かかることがあります。このままお待ちください。"}
         </p>
-      )}
+        {state && !pending && <ErrorMessage>{state.error}</ErrorMessage>}
+      </div>
     </form>
   );
 }
