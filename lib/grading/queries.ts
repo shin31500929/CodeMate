@@ -12,6 +12,7 @@ export async function getProblemForGrading(id: string, userId: string) {
       userId: problem.userId,
       language: problem.language,
       level: problem.level,
+      givenCode: problem.givenCode,
       referenceSolution: problem.referenceSolution,
       sampleTests: problem.sampleTests,
       hiddenTests: problem.hiddenTests,

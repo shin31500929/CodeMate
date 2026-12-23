@@ -5,7 +5,6 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { auth } from "@/lib/auth";
 import { verifyTests } from "@/lib/grading/grade";
-import { isGradable } from "@/lib/grading/languages";
 import { SandboxError } from "@/lib/grading/sandbox";
 import {
   type GeneratedProblem,
@@ -97,7 +96,6 @@ export async function generateProblemAction(
  * 今は確かめられないときも問題は使えるようにし、最初に採点するときに確かめる
  */
 async function verifyGenerated(language: Language, generated: GeneratedProblem) {
-  if (!isGradable(language)) return { verifiedAt: null };
   try {
     const verified = await verifyTests({ language, ...generated });
     if (!verified) {

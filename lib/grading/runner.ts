@@ -1,14 +1,16 @@
-/** 1つのテストで1つのプログラムを動かした結果 */
+/** 1つのテストで1つのプログラムを動かした結果。コンパイルできなかったときは、最初の1件だけになる */
 export type RunResult = {
-  status: "ok" | "runtime_error" | "timeout" | "output_limit";
+  status: "ok" | "compile_error" | "runtime_error" | "timeout" | "output_limit";
   stdout: string;
   stderr: string;
 };
 
 /** サンドボックスのrunner.jsに渡す内容 */
 export type RunnerJob = {
+  compile?: readonly string[];
   command: readonly string[];
   inputs: string[];
+  compileTimeLimitMs: number;
   timeLimitMs: number;
   outputLimitBytes: number;
 };
@@ -29,7 +31,22 @@ fs.unlinkSync("job.json");
 const [file, ...args] = job.command;
 const results = [];
 
-for (const input of job.inputs) {
+function compile([compiler, ...options]) {
+  const run = spawnSync(compiler, options, {
+    stdio: ["ignore", "pipe", "pipe"],
+    timeout: job.compileTimeLimitMs,
+    killSignal: "SIGKILL",
+  });
+  if (run.error) throw run.error;
+  if (run.status === 0) return true;
+  // C#のコンパイラは、エラーを標準出力に書く
+  const stderr = run.stderr.toString("utf8") + run.stdout.toString("utf8");
+  results.push({ status: "compile_error", stdout: "", stderr });
+  return false;
+}
+
+const compiled = !job.compile || compile(job.compile);
+for (const input of compiled ? job.inputs : []) {
   fs.rmSync("input.txt", { recursive: true, force: true });
   fs.writeFileSync("input.txt", input);
   const stdin = fs.openSync("input.txt", "r");
