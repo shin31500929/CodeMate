@@ -99,12 +99,16 @@ export const problem = pgTable(
     statement: text("statement").notNull(),
     inputFormat: text("input_format").notNull(),
     outputFormat: text("output_format").notNull(),
+    // CSSの問題のHTMLやSQLの問題のテーブル定義など、採点でも使うコード
+    givenCode: text("given_code").notNull(),
     starterCode: text("starter_code").notNull(),
     // 模範解答と採点用のテストは、解く人の画面に送らない
     referenceSolution: text("reference_solution").notNull(),
     sampleTests: jsonb("sample_tests").$type<TestCase[]>().notNull(),
     hiddenTests: jsonb("hidden_tests").$type<TestCase[]>().notNull(),
     model: text("model").notNull(),
+    // 作った人が正解した日時。nullの間は、作った人だけが見られる
+    publishedAt: timestamp("published_at"),
     createdAt: timestamp("created_at").defaultNow().notNull(),
   },
   (table) => [

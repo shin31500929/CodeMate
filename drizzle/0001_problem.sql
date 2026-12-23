@@ -7,11 +7,13 @@ CREATE TABLE "problem" (
 	"statement" text NOT NULL,
 	"input_format" text NOT NULL,
 	"output_format" text NOT NULL,
+	"given_code" text NOT NULL,
 	"starter_code" text NOT NULL,
 	"reference_solution" text NOT NULL,
 	"sample_tests" jsonb NOT NULL,
 	"hidden_tests" jsonb NOT NULL,
 	"model" text NOT NULL,
+	"published_at" timestamp,
 	"created_at" timestamp DEFAULT now() NOT NULL,
 	CONSTRAINT "problem_level_check" CHECK ("problem"."level" between 1 and 5)
 );

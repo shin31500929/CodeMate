@@ -3,8 +3,42 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { z } from "zod";
 import { auth } from "@/lib/auth";
-import { LANGUAGES } from "@/lib/problems/options";
+import { type GradingType, LANGUAGES } from "@/lib/problems/options";
 import { getProblem } from "@/lib/problems/queries";
+
+const LABELS: Record<
+  GradingType,
+  { input: string; output: string; example: string; testInput: string; testOutput: string }
+> = {
+  program: {
+    input: "入力",
+    output: "出力",
+    example: "入出力例",
+    testInput: "入力",
+    testOutput: "出力",
+  },
+  sql: {
+    input: "テーブル",
+    output: "出力",
+    example: "実行例",
+    testInput: "データ",
+    testOutput: "結果",
+  },
+  shell: {
+    input: "用意されるファイル",
+    output: "出力",
+    example: "実行例",
+    testInput: "ファイルの準備",
+    testOutput: "出力",
+  },
+  web: {
+    input: "前提",
+    output: "満たす条件",
+    example: "確認の例",
+    testInput: "確認する式(JavaScript)",
+    testOutput: "期待する値",
+  },
+};
 
 export default async function ProblemPage({
   params,
@@ -18,6 +52,9 @@ export default async function ProblemPage({
   const problem = await getProblem(id, session.user.id);
   if (!problem) notFound();
 
+  const { name, grading } = LANGUAGES[problem.language];
+  const labels = LABELS[grading];
+
   return (
     <main className="mx-auto flex max-w-3xl flex-col gap-8 px-6 py-12">
       <Link
@@ -29,7 +66,7 @@ export default async function ProblemPage({
 
       <header className="flex flex-col gap-2">
         <p className="text-sm text-zinc-600 dark:text-zinc-400">
-          {LANGUAGES[problem.language]} Lv.{problem.level}
+          {name} Lv.{problem.level}
         </p>
         <h1 className="text-3xl font-semibold tracking-tight">
           {problem.title}
@@ -37,15 +74,24 @@ export default async function ProblemPage({
       </header>
 
       <TextSection title="問題" text={problem.statement} />
-      <TextSection title="入力" text={problem.inputFormat} />
-      <TextSection title="出力" text={problem.outputFormat} />
+      <TextSection title={labels.input} text={problem.inputFormat} />
+      <TextSection title={labels.output} text={problem.outputFormat} />
+
+      {problem.givenCode && (
+        <section className="flex flex-col gap-3">
+          <h2 className="text-xl font-semibold">用意されているコード</h2>
+          <CodeBlock code={problem.givenCode} />
+        </section>
+      )}
 
       {problem.sampleTests.map((test, index) => (
         <section key={index} className="flex flex-col gap-3">
-          <h2 className="text-xl font-semibold">入出力例 {index + 1}</h2>
+          <h2 className="text-xl font-semibold">
+            {labels.example} {index + 1}
+          </h2>
           <div className="grid gap-4 sm:grid-cols-2">
-            <CodeBlock label="入力" code={test.input || "(入力なし)"} />
-            <CodeBlock label="出力" code={test.expectedOutput} />
+            <CodeBlock label={labels.testInput} code={test.input || "(なし)"} />
+            <CodeBlock label={labels.testOutput} code={test.expectedOutput} />
           </div>
         </section>
       ))}

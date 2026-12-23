@@ -1,5 +1,5 @@
 {
-  "id": "e8adc0a1-c4a0-4f49-9aef-2facf17e0fe2",
+  "id": "1b181fa3-8e63-4d9f-8626-d76455e4cc36",
   "prevId": "60378992-21de-49b8-add8-d1b137be4383",
   "version": "7",
   "dialect": "postgresql",
@@ -179,6 +179,12 @@
           "primaryKey": false,
           "notNull": true
         },
+        "given_code": {
+          "name": "given_code",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
         "starter_code": {
           "name": "starter_code",
           "type": "text",
@@ -208,6 +214,12 @@
           "type": "text",
           "primaryKey": false,
           "notNull": true
+        },
+        "published_at": {
+          "name": "published_at",
+          "type": "timestamp",
+          "primaryKey": false,
+          "notNull": false
         },
         "created_at": {
           "name": "created_at",

@@ -37,7 +37,7 @@ export function GenerateProblemForm() {
           >
             {LANGUAGE_IDS.map((id) => (
               <option key={id} value={id}>
-                {LANGUAGES[id]}
+                {LANGUAGES[id].name}
               </option>
             ))}
           </select>

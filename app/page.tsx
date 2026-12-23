@@ -66,7 +66,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
                         {problem.title}
                       </span>
                       <span className="shrink-0 text-sm text-zinc-600 dark:text-zinc-400">
-                        {LANGUAGES[problem.language]} Lv.{problem.level}
+                        {LANGUAGES[problem.language].name} Lv.{problem.level}
                       </span>
                     </Link>
                   </li>

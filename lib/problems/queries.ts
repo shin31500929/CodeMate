@@ -1,4 +1,4 @@
-import { and, count, desc, eq, gt } from "drizzle-orm";
+import { and, count, desc, eq, gt, isNotNull, or } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { problem } from "@/lib/db/schema";
 import type { GeneratedProblem } from "./generate";
@@ -19,7 +19,10 @@ export async function createProblem(
   return created.id;
 }
 
-/** 画面に表示する問題。模範解答と採点用のテストは含めない */
+/**
+ * 画面に表示する問題。模範解答と採点用のテストは含めない。
+ * 作った人が正解するまでは、作った人だけが見られる
+ */
 export async function getProblem(id: string, userId: string) {
   const [found] = await db
     .select({
@@ -29,11 +32,17 @@ export async function getProblem(id: string, userId: string) {
       statement: problem.statement,
       inputFormat: problem.inputFormat,
       outputFormat: problem.outputFormat,
+      givenCode: problem.givenCode,
       starterCode: problem.starterCode,
       sampleTests: problem.sampleTests,
     })
     .from(problem)
-    .where(and(eq(problem.id, id), eq(problem.userId, userId)));
+    .where(
+      and(
+        eq(problem.id, id),
+        or(eq(problem.userId, userId), isNotNull(problem.publishedAt)),
+      ),
+    );
   return found;
 }
 
