@@ -1,6 +1,7 @@
 import { relations, sql } from "drizzle-orm";
 import {
   pgTable,
+  primaryKey,
   text,
   timestamp,
   boolean,
@@ -10,6 +11,7 @@ import {
   smallint,
   uuid,
 } from "drizzle-orm/pg-core";
+import type { TestResult } from "../grading/grade";
 import type { TestCase } from "../problems/generate";
 import { LANGUAGE_IDS, type Level } from "../problems/options";
 
@@ -107,13 +109,59 @@ export const problem = pgTable(
     sampleTests: jsonb("sample_tests").$type<TestCase[]>().notNull(),
     hiddenTests: jsonb("hidden_tests").$type<TestCase[]>().notNull(),
     model: text("model").notNull(),
+    // 模範解答を実行して、テストが正しいことを確かめた日時
+    verifiedAt: timestamp("verified_at"),
     // 作った人が正解した日時。nullの間は、作った人だけが見られる
     publishedAt: timestamp("published_at"),
     createdAt: timestamp("created_at").defaultNow().notNull(),
   },
   (table) => [
     index("problem_userId_createdAt_idx").on(table.userId, table.createdAt),
+    index("problem_publishedAt_idx").on(table.publishedAt),
     check("problem_level_check", sql`${table.level} between 1 and 5`),
+  ],
+);
+
+// 提出したコードと採点の結果
+export const submission = pgTable(
+  "submission",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    problemId: uuid("problem_id")
+      .notNull()
+      .references(() => problem.id, { onDelete: "cascade" }),
+    code: text("code").notNull(),
+    // errorは、サンドボックスの不調などで採点できなかったとき
+    status: text("status", { enum: ["grading", "passed", "failed", "error"] })
+      .default("grading")
+      .notNull(),
+    results: jsonb("results").$type<TestResult[]>(),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+  },
+  (table) => [
+    index("submission_userId_createdAt_idx").on(table.userId, table.createdAt),
+    index("submission_problemId_userId_idx").on(table.problemId, table.userId),
+  ],
+);
+
+// 問題に正解して獲得した、言語とレベルのラベル。同じラベルは1人1つまで
+export const label = pgTable(
+  "label",
+  {
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    language: text("language", { enum: LANGUAGE_IDS }).notNull(),
+    level: smallint("level").$type<Level>().notNull(),
+    earnedAt: timestamp("earned_at").defaultNow().notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.userId, table.language, table.level] }),
+    index("label_language_level_idx").on(table.language, table.level),
+    check("label_level_check", sql`${table.level} between 1 and 5`),
   ],
 );
 
@@ -121,11 +169,32 @@ export const userRelations = relations(user, ({ many }) => ({
   sessions: many(session),
   accounts: many(account),
   problems: many(problem),
+  submissions: many(submission),
+  labels: many(label),
 }));
 
-export const problemRelations = relations(problem, ({ one }) => ({
+export const problemRelations = relations(problem, ({ one, many }) => ({
   user: one(user, {
     fields: [problem.userId],
+    references: [user.id],
+  }),
+  submissions: many(submission),
+}));
+
+export const submissionRelations = relations(submission, ({ one }) => ({
+  user: one(user, {
+    fields: [submission.userId],
+    references: [user.id],
+  }),
+  problem: one(problem, {
+    fields: [submission.problemId],
+    references: [problem.id],
+  }),
+}));
+
+export const labelRelations = relations(label, ({ one }) => ({
+  user: one(user, {
+    fields: [label.userId],
     references: [user.id],
   }),
 }));
